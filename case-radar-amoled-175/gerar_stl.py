@@ -7,7 +7,9 @@ plugue em L entra por um canal aberto atras, entao o cabo sai sem desmontar nada
 
 Gera, ja na posicao de impressao (face da frente na mesa, sem suporte):
   stl/opcao_a.stl   console em cunha, tela inclinada 20 graus
-  stl/opcao_b.stl   instrumento sobre pedestal, tela inclinada 15 graus
+  stl/opcao_b.stl         instrumento sobre pedestal, tela inclinada 25 graus
+  stl/opcao_b_tampa.stl   tampa traseira da opcao B: esconde os componentes e, com 3 parafusos M2x6
+                          nos espacadores do modulo, prende o display (imprimir com a face de fora na mesa)
 
 Uso:  pip install cadquery && python3 gerar_stl.py
 
@@ -56,8 +58,16 @@ NERV_L = 1.2                    # largura de cada nervura
 T_FRENTE = 3.5                  # espessura da parede da frente
 CANAL = 16.0                    # largura do canal do plugue USB
 
+# tampa traseira (opcao B)
+TAMPA_E = 2.4                   # espessura
+TAMPA_V_CORTE = -23.8           # corte reto embaixo, para nao cobrir o canal do plugue
+FURO_M2 = 2.3
+REBAIXO_M2_D, REBAIXO_M2_P = 4.4, 1.4      # rebaixo da cabeca do parafuso M2
+MEMBRANA = 0.3                  # pelicula que fecha o furo na viga, para a ponte imprimir limpa
+VENTILACAO = True
+
 INCL_A = 20.0
-INCL_B = 15.0
+INCL_B = 25.0
 
 
 def cil_y(r, y0, y1, u=0.0, v=0.0):
@@ -100,6 +110,14 @@ def face_para_baixo(s):
     return s.rotate((0, 0, 0), (1, 0, 0), 90)
 
 
+def tenta(s, f, aviso):
+    try:
+        return f(s)
+    except Exception as e:
+        print(f"  aviso: {aviso}: {type(e).__name__}")
+        return s
+
+
 def furo_modulo():
     """Tudo o que e removido para o modulo e o plugue entrarem (local)."""
     c = cil_y(R_VIDRO, -5, T_VIDRO + 0.01)
@@ -129,17 +147,46 @@ def nervuras():
     return s
 
 
-def vigas():
-    """Duas vigas em ponte, atras, onde os 3 espacadores do modulo encostam (local)."""
+def vigas(parafusos=False):
+    """Duas vigas em ponte, atras, onde os 3 espacadores do modulo encostam (local).
+    Com parafusos=True as vigas ficam mais largas e ganham os furos dos M2 da tampa."""
     limite = cil_y(R_COLAR - 0.5, 0, T_COLAR + 1)
-    v1 = bloco(12.1, 16.6, T_VIGA, T_COLAR, -40, 40)                                 # passa por 2 espacadores
-    v2 = bloco(-40, 12.2, T_VIGA, T_COLAR, -1.8, 2.2)                                # passa pelo terceiro
-    return v1.union(v2).intersect(limite)
+    if parafusos:
+        v1 = bloco(9.5, 16.6, T_VIGA, T_COLAR, -40, 40)
+        v2 = bloco(-40, 9.6, T_VIGA, T_COLAR, -1.8, 4.2)
+    else:
+        v1 = bloco(12.1, 16.6, T_VIGA, T_COLAR, -40, 40)                             # passa por 2 espacadores
+        v2 = bloco(-40, 12.2, T_VIGA, T_COLAR, -1.8, 2.2)                            # passa pelo terceiro
+    v = v1.union(v2).intersect(limite)
+    if parafusos:
+        for (u, w) in ESPACADORES:
+            v = v.cut(cil_y(FURO_M2 / 2, T_VIGA + MEMBRANA, T_COLAR + 1, u, w))
+    return v
 
 
-def encaixe(corpo, incl, pos):
+def encaixe(corpo, incl, pos, parafusos=False):
     corpo = corpo.cut(posiciona(furo_modulo(), incl, pos))
-    return corpo.union(posiciona(nervuras(), incl, pos)).union(posiciona(vigas(), incl, pos))
+    return corpo.union(posiciona(nervuras(), incl, pos)).union(posiciona(vigas(parafusos), incl, pos))
+
+
+def tampa():
+    """Tampa traseira (local): disco que cobre o verso do modulo. Os 3 parafusos M2 passam pela
+    tampa e pelas vigas e entram nos espacadores do modulo, prendendo o display."""
+    t0, t1 = T_COLAR, T_COLAR + TAMPA_E
+    t = cil_y(R_COLAR, t0, t1)
+    t = t.cut(bloco(-40, 40, t0 - 1, t1 + 1, -40, TAMPA_V_CORTE))
+    t = tenta(t, lambda s: s.faces(">Y").edges().chamfer(0.5), "sem chanfro na tampa")
+    for (u, v) in ESPACADORES:
+        t = t.cut(cil_y(FURO_M2 / 2, t0 - 1, t1 + 1, u, v))
+        t = t.cut(cil_y(REBAIXO_M2_D / 2, t1 - REBAIXO_M2_P, t1 + 1, u, v))
+    if VENTILACAO:
+        for u in (-12.0, -7.0, -2.0, 3.0):
+            t = t.cut(bloco(u - 0.8, u + 0.8, t0 - 1, t1 + 1, 9.0, 21.0))
+    return t
+
+
+def tampa_impressao(t):
+    return t.rotate((0, 0, 0), (1, 0, 0), -90).translate((0, 0, T_COLAR + TAMPA_E))
 
 
 def modulo_ref():
@@ -159,14 +206,6 @@ def modulo_ref():
     plug = plug.union(bloco(-PLUG_L / 2, PLUG_L / 2, USB_T + PLUG_E / 2 - 0.1, USB_T + PLUG_E / 2 + PERNA,
                             v0, v0 + 8.0))
     return {"vidro": vidro, "pilha": pilha, "pcb": pcb, "metal": metal, "altos": altos, "plug": plug}
-
-
-def tenta(s, f, aviso):
-    try:
-        return f(s)
-    except Exception as e:
-        print(f"  aviso: {aviso}: {type(e).__name__}")
-        return s
 
 
 # --------------------------------------------------------------------------
@@ -209,10 +248,10 @@ def opcao_a():
 # --------------------------------------------------------------------------
 # OPCAO B: instrumento sobre pedestal (cabeca + pescoco + pe em garfo)
 # --------------------------------------------------------------------------
-B_HC = 48.0             # altura do centro da tela acima da mesa
+B_HC = 51.0             # altura do centro da tela acima da mesa
 B_PESC_L = 34.0         # largura do pescoco
 B_PE_L = 66.0           # largura do pe
-B_PE_C = 56.0           # comprimento do pe, da frente para tras
+B_PE_C = 64.0           # comprimento do pe, da frente para tras
 B_PE_E = 5.0
 B_REFORCO_T = 32.0      # ate onde as laterais do pescoco avancam para tras (escondem o plugue)
 
@@ -222,7 +261,7 @@ def opcao_b():
     pos = (0.0, 0.0, B_HC)
     ml = B_PESC_L / 2
     local = cil_y(R_COLAR, 0, T_COLAR).union(bloco(-ml, ml, 0, T_FRENTE, -100, -10))
-    perfil = [(0, -100), (0, -15), (T_COLAR, -15), (T_COLAR, -22), (B_REFORCO_T, -42), (B_REFORCO_T, -100)]
+    perfil = [(0, -100), (0, -15), (T_COLAR, -15), (T_COLAR, -24.5), (B_REFORCO_T, -44), (B_REFORCO_T, -100)]
     for x0 in (-ml, CANAL / 2):
         lado = cq.Workplane("YZ").polyline(perfil).close().extrude(ml - CANAL / 2).translate((x0, 0, 0))
         local = local.union(lado)
@@ -235,10 +274,11 @@ def opcao_b():
     corpo = corpo.union(pe)
     corpo = corpo.cut(posiciona(bloco(-200, 200, -200, 0, -300, 300), INCL_B, pos))
     corpo = corpo.cut(bloco(-200, 200, -200, 300, -200, 0))
-    corpo = encaixe(corpo, INCL_B, pos)
+    corpo = encaixe(corpo, INCL_B, pos, parafusos=True)
     alt = B_HC + R_COLAR * math.cos(th)
     return dict(nome="b", incl=INCL_B, pos=pos, dims=(B_PE_L, alt, B_PE_C), mundo=corpo,
-                imprimir=face_para_baixo(para_local(corpo, INCL_B, pos)))
+                imprimir=face_para_baixo(para_local(corpo, INCL_B, pos)),
+                extras={"tampa": (posiciona(tampa(), INCL_B, pos), tampa_impressao(tampa()))})
 
 
 # --------------------------------------------------------------------------
@@ -272,6 +312,20 @@ def main():
         print("  interferencia com o corpo (mm3): " + ", ".join(
             f"{k} {vol(corpo, mod[k]):.3f}" for k in ("vidro", "pilha", "metal", "altos", "plug")))
         print(f"  aperto das nervuras na placa: {vol(corpo, mod['pcb']):.2f} mm3 (esperado: pouco acima de zero)")
+        for nome, (em, ei) in op.get("extras", {}).items():
+            eb = ei.val().BoundingBox()
+            exporta(ei.translate((0, 0, -eb.zmin)), os.path.join(aqui, "stl", f"opcao_{n}_{nome}.stl"))
+            exporta(em, os.path.join(aqui, "_ref", f"{n}_{nome}.stl"))
+            print(f"  {nome}: {em.val().Volume() / 1000:.1f} cm3; interferencia (mm3): corpo {vol(corpo, em):.3f}, "
+                  + ", ".join(f"{k} {vol(em, mod[k]):.3f}" for k in ("pcb", "metal", "altos", "plug")))
+            desce_e = posiciona(ref["plug"].translate((0, 0, -CURSO_USB)), incl, pos)
+            print(f"  {nome} x plugue descendo: {vol(em, desce_e):.3f} mm3")
+            for (u, v) in ESPACADORES:                     # parafuso M2x6: so pode tocar na pelicula da viga
+                par = posiciona(cil_y(1.0, T_APOIO - 2.0, T_COLAR + TAMPA_E - REBAIXO_M2_P, u, v), incl, pos)
+                cab = posiciona(cil_y(1.9, T_COLAR + TAMPA_E - REBAIXO_M2_P + 0.01, T_COLAR + TAMPA_E + 3, u, v),
+                                incl, pos)
+                print(f"    parafuso ({u:.1f},{v:.1f}): x tampa {vol(em, par):.3f}, x corpo {vol(corpo, par):.3f} "
+                      f"(pelicula ~{math.pi * MEMBRANA:.2f}), cabeca x tampa {vol(em, cab):.3f}")
         # o modulo sai pela frente? (desloca 15 mm para fora e confere de novo, sem contar as nervuras)
         fora = {k: posiciona(v.translate((0, -15, 0)), incl, pos) for k, v in ref.items() if k != "plug"}
         print("  modulo 15 mm para fora (mm3): " + ", ".join(f"{k} {vol(corpo, v):.2f}" for k, v in fora.items()))
