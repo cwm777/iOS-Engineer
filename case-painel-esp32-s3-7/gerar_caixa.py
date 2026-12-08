@@ -54,12 +54,12 @@ USB_TOPO_MAX = 45.0
 USB_ALIVIO = 4.0        # rebaixo por dentro da parede esquerda (a parede fica fechada por fora)
 
 # --- extensor USB-C de painel (femea com flange e travas de mola), encaixado na tampa traseira.
-# Parte que atravessa a tampa, medida no conector: 5 mm de espessura e 13 mm de largura com as
-# travas totalmente comprimidas. O furo tem essas medidas mais a folga de impressao.
-# Confirmar com stl/teste_recorte_usb.stl antes de imprimir a tampa.
+# Parte que atravessa a tampa, medida no conector: 5 mm no lado fino. No lado largo, o teste de
+# encaixe mostrou que a fenda precisa de 14,8 mm para o conector entrar (com 13,3 nao entrou).
+# O furo tem essas medidas mais a folga de impressao.
 EXT_X, EXT_Y = -70.0, -8.0      # centro do conector, vista de frente (faixa livre a esquerda da placa)
 EXT_RECORTE_L = 5.4             # largura do furo (lado fino do conector) = 5,0 + folga
-EXT_RECORTE_A = 13.3            # altura do furo (lado largo, onde ficam as travas) = 13,0 + folga
+EXT_RECORTE_A = 15.0            # altura do furo (lado largo, onde ficam as travas) = 14,8 + folga
 EXT_RAIO = 0.6                  # raio dos cantos do furo
 EXT_PAINEL = 2.0                # espessura de painel que as travas abracam; se for menor que a tampa,
                                 # abre-se um rebaixo por dentro em volta do furo
