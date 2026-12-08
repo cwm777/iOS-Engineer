@@ -47,10 +47,22 @@ FLAT_L = 42.0           # largura do alivio (o cabo tem ~34 mm)
 FLAT_PROF = 5.5         # quanto o alivio desce abaixo da borda do painel (o cabo sai ~3,5 mm)
 
 # --- porta USB-C "USB" (ao lado do ESP32), virada para a ESQUERDA na vista de frente.
-# Comeca a 30,5 mm da borda de cima e tem ~9 mm de largura (centro ~35 mm).
-USB_TOPO_MIN = 24.0     # inicio do rasgo, medido a partir da borda de CIMA do painel
-USB_TOPO_MAX = 45.0     # fim do rasgo
-USB_BOCA_X = 33.0       # ate onde a janela da tampa avanca a partir da borda esquerda do painel
+# Comeca a 30,5 mm da borda de cima e tem ~9 mm de largura (centro ~35 mm). O plugue macho do
+# extensor entra nela por dentro da caixa.
+USB_TOPO_MIN = 24.0     # faixa (a partir da borda de CIMA do painel) do alivio para o plugue e os fios
+USB_TOPO_MAX = 45.0
+USB_ALIVIO = 4.0        # rebaixo por dentro da parede esquerda (a parede fica fechada por fora)
+
+# --- extensor USB-C de painel (femea com flange e travas de mola), encaixado na tampa traseira.
+# MEDIDAS ESTIMADAS PELA FOTO: conferir com paquimetro (ou imprimir stl/teste_recorte_usb.stl).
+EXT_X, EXT_Y = -70.0, -8.0      # centro do conector, vista de frente (faixa livre a esquerda da placa)
+EXT_RECORTE_L = 7.0             # largura do furo (lado fino do conector) = corpo + folga
+EXT_RECORTE_A = 12.4            # altura do furo (lado largo, onde ficam as travas) = corpo + folga
+EXT_RAIO = 0.8                  # raio dos cantos do furo
+EXT_PAINEL = 2.0                # espessura de painel que as travas abracam; se for menor que a tampa,
+                                # abre-se um rebaixo por dentro em volta do furo
+EXT_FLANGE_L, EXT_FLANGE_A = 10.5, 16.5     # flange (so para conferir espaco)
+EXT_CORPO_PROF = 12.0           # corpo atras do painel, sem os fios
 
 # --------------------------------------------------------------------------
 # PARAMETROS DA CAIXA
@@ -159,8 +171,10 @@ def moldura(inserto=False):
     # alivio do cabo flat (embaixo, no centro)
     m = m.cut(caixa_ret(-FLAT_L / 2, FLAT_L / 2, CY0 - FLAT_PROF, CY0 + 1, LABIO, Z_TAMPA + 1)
               .edges("|Z").fillet(1.5))
-    # rasgo do cabo USB na parede esquerda (aberto para tras)
-    m = m.cut(caixa_ret(EX0 - 1, CX0 + 1, USB_Y0, USB_Y1, Z_CHAPA + 2.0, Z_TAMPA + 1))
+    # alivio por dentro da parede esquerda, para o plugue do extensor e a curva dos fios.
+    # Nao atravessa: por fora a parede fica fechada.
+    m = m.cut(caixa_ret(CX0 - USB_ALIVIO, CX0 + 1, USB_Y0, USB_Y1, Z_CHAPA + 2.0, Z_TAMPA + 1)
+              .edges("|Z").fillet(1.5))
     # furos-guia para os 4 parafusos da tampa
     for (x, y) in FECHO:
         if inserto:
@@ -214,9 +228,12 @@ def tampa(inserto=False):
     # menos de 0,6 mm de parede no canto, que nao imprime.
     for (x, y) in FECHO:
         t = t.cut(cil(x, y, Z_TAMPA - 1, PROF + 1, FURO_D))
-    # janela de acesso a USB (continua o rasgo da moldura)
-    t = t.cut(caixa_ret(EX0 - 5, -PX + USB_BOCA_X, USB_Y0, USB_Y1, Z_TAMPA - 1, PROF + 1)
-              .edges("|Z").fillet(3.0))
+    # encaixe do extensor USB-C de painel: furo retangular (o flange fica por fora, as travas por dentro)
+    t = t.cut(recorte_extensor(EXT_X, EXT_Y, Z_TAMPA - 1, PROF + 1))
+    if EXT_PAINEL < TAMPA - 0.05:                         # afina a tampa em volta do furo, por dentro
+        t = t.cut(caixa_ret(EXT_X - EXT_RECORTE_L / 2 - 4, EXT_X + EXT_RECORTE_L / 2 + 4,
+                            EXT_Y - EXT_RECORTE_A / 2 - 4, EXT_Y + EXT_RECORTE_A / 2 + 4,
+                            Z_TAMPA - 1, PROF - EXT_PAINEL))
     # ventilacao
     if VENTILACAO:
         for i in range(-3, 4):
@@ -224,6 +241,30 @@ def tampa(inserto=False):
                     .slot2D(24, 3.0, 90).extrude(TAMPA + 2))
             t = t.cut(slot)
     return t
+
+
+def recorte_extensor(x, y, z0, z1):
+    return (caixa_ret(x - EXT_RECORTE_L / 2, x + EXT_RECORTE_L / 2, y - EXT_RECORTE_A / 2, y + EXT_RECORTE_A / 2,
+                      z0, z1).edges("|Z").fillet(EXT_RAIO))
+
+
+def teste_recorte():
+    """Plaquinha de teste com o mesmo furo e a mesma espessura da tampa (imprime em poucos minutos)."""
+    p = cq.Workplane("XY").rect(EXT_RECORTE_L + 16, EXT_RECORTE_A + 16).extrude(EXT_PAINEL)
+    p = p.edges("|Z").fillet(3.0)
+    furo = (cq.Workplane("XY").workplane(offset=-1).rect(EXT_RECORTE_L, EXT_RECORTE_A).extrude(EXT_PAINEL + 2)
+            .edges("|Z").fillet(EXT_RAIO))
+    return p.cut(furo)
+
+
+def extensor_ref():
+    """Volume ocupado pelo extensor montado na tampa (so para conferencia)."""
+    corpo = caixa_ret(EXT_X - EXT_RECORTE_L / 2 - 1.5, EXT_X + EXT_RECORTE_L / 2 + 1.5,
+                      EXT_Y - EXT_RECORTE_A / 2 - 2.5, EXT_Y + EXT_RECORTE_A / 2 + 2.5,
+                      Z_TAMPA - EXT_CORPO_PROF - 3.0, Z_TAMPA - 0.01)        # corpo + travas + saida dos fios
+    flange = caixa_ret(EXT_X - EXT_FLANGE_L / 2, EXT_X + EXT_FLANGE_L / 2, EXT_Y - EXT_FLANGE_A / 2,
+                       EXT_Y + EXT_FLANGE_A / 2, PROF + 0.01, PROF + 2.0)
+    return corpo, flange
 
 
 def para_impressao_tampa(t):
@@ -377,6 +418,7 @@ def main():
     cq.exporters.export(para_impressao_tampa(ti), os.path.join(saida, "tampa_inserto.stl"), **exp)
     cq.exporters.export(b1, os.path.join(saida, "base_porta_retrato.stl"), **exp)
     cq.exporters.export(b2, os.path.join(saida, "base_monitor.stl"), **exp)
+    cq.exporters.export(teste_recorte(), os.path.join(saida, "teste_recorte_usb.stl"), **exp)
 
     # arquivos de conferencia (montagens) -> pasta separada, nao imprimir
     cq.exporters.export(ti, os.path.join(ref, "tampa_inserto.stl"), **exp)
@@ -402,6 +444,12 @@ def main():
           f"ressalto {INSERTO_D + 2 * INSERTO_PAREDE:.1f} mm de diametro, "
           f"{INSERTO_FLANGE + INSERTO_L + INSERTO_FOLGA - TAMPA:.1f} mm de altura por dentro")
     print(f"Moldura com inserto (mm3): x painel {vol(mi, lcd):.3f}; x tampa {vol(mi, ti):.3f}")
+    ec, ef = extensor_ref()
+    print(f"Extensor USB (mm3): corpo x tampa {vol(ec, ti):.3f}; x moldura {vol(ec, mi):.3f}; x painel {vol(ec, lcd):.3f}; "
+          f"x placa {vol(ec, pcb):.3f}; flange x tampa {vol(ef, ti):.3f}")
+    print(f"  espaco atras da tampa no ponto do extensor: {Z_TAMPA - Z_CHAPA:.1f} mm ate a chapa do painel; "
+          f"folga lateral ate a parede {EXT_X - EXT_RECORTE_L / 2 - 1.5 - CX0:.1f} mm, ate a placa "
+          f"{(-PX + 27) - (EXT_X + EXT_RECORTE_L / 2 + 1.5):.1f} mm")
     cx = mo.union(ta)
     for nome, b, qd in (("porta_retrato", b1, q1), ("monitor", b2, q2)):
         print(f"Interferencia base {nome} x caixa: {vol(b, caixa_no_quadro(cx, qd)):.3f} mm3; "

@@ -15,6 +15,7 @@ Imprima **uma** moldura e **uma** tampa. As versões com e sem inserto têm o me
 | `tampa_inserto.stl` | Tampa traseira com os postes e 2 ressaltos para inserto M3 (fixação da base) | 176,5 × 113,4 × 16,5 mm | Face de fora na mesa, sem suporte |
 | `moldura.stl` | Mesma moldura, sem inserto: o parafuso abre rosca no plástico (furo-guia de 2,6 mm) | igual | igual |
 | `tampa.stl` | Mesma tampa, sem inserto: porca M3 presa por dentro | igual | igual |
+| `teste_recorte_usb.stl` | Plaquinha de teste do furo do extensor USB-C | 23 × 28 × 2 mm | Deitada |
 | `base_porta_retrato.stl` | Base simples, berço inclinado 15° | 83 × 39 × 110 mm | Deitada sobre o perfil, sem suporte |
 | `base_monitor.stl` | Base tipo monitor, inclinada 10° | 114 × 55 × 110 mm | Deitada sobre o perfil, sem suporte |
 
@@ -43,7 +44,8 @@ Parafusos:
 
 1. Coloque os insertos com o ferro de solda (ou, na versão sem inserto, encaixe as 2 porcas por dentro da tampa).
 2. Com a moldura virada para baixo, deite o painel dentro dela, com o cabo flat no alívio da parede de baixo.
-3. Ligue o cabo USB-C na porta "USB" (ao lado do módulo ESP32) e deixe-o sair pelo rasgo da parede lateral.
+3. Encaixe a fêmea do extensor USB-C no furo da tampa, por fora, até as travas prenderem. Ligue o plugue macho do
+   extensor na porta "USB" do painel (ao lado do módulo ESP32).
 4. Feche a tampa: os 4 postes apoiam nas abas roscadas do painel.
 5. Parafuse os 4 M3×6 nos rebaixos da tampa (6,5 mm de diâmetro, 13,5 mm de profundidade).
    No fundo de cada rebaixo há uma película de 0,24 mm que permite imprimir sem suporte; fure com o próprio
@@ -51,7 +53,19 @@ Parafusos:
 6. Parafuse os 4 parafusos de cabeça abaulada dos cantos.
 7. Base: 2 parafusos M3 por trás. A base porta-retrato também funciona só encaixada, sem parafusos.
 
-O recorte da USB continua na tampa, então dá para ligar e desligar o carregador com a caixa fechada.
+## Extensor USB-C na tampa
+
+A alimentação entra por um extensor USB-C de painel (fêmea com flange e travas de mola, macho na outra ponta), preso
+na tampa traseira. A parede lateral da moldura fica fechada; por dentro há só um rebaixo de 4 mm para o plugue macho
+e a curva dos fios.
+
+- Furo na tampa: **7,0 × 12,4 mm**, com o lado maior na vertical, a 13 mm da borda esquerda do painel e 8 mm abaixo
+  do centro (olhando a tela de frente). Fica fora da área das duas bases.
+- Atrás da tampa há 17 mm livres até a chapa do painel, sem placa por baixo.
+
+As medidas do furo foram **estimadas por uma foto do conector**. Antes de imprimir a tampa, imprima
+`stl/teste_recorte_usb.stl` (uma plaquinha de 23 × 28 × 2 mm com o mesmo furo) e teste o encaixe, ou meça o corpo do
+conector e ajuste `EXT_RECORTE_L`, `EXT_RECORTE_A` e `EXT_PAINEL` em `gerar_caixa.py`.
 
 ## Medidas usadas
 
