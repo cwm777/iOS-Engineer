@@ -15,7 +15,7 @@ Imprima **uma** moldura e **uma** tampa. As versões com e sem inserto têm o me
 | `tampa_inserto.stl` | Tampa traseira com os postes e 2 ressaltos para inserto M3 (fixação da base) | 176,5 × 113,4 × 16,5 mm | Face de fora na mesa, sem suporte |
 | `moldura.stl` | Mesma moldura, sem inserto: o parafuso abre rosca no plástico (furo-guia de 2,6 mm) | igual | igual |
 | `tampa.stl` | Mesma tampa, sem inserto: porca M3 presa por dentro | igual | igual |
-| `teste_recorte_usb.stl` | Plaquinha de teste do furo do extensor USB-C | 21 × 31 × 2 mm | Deitada |
+| `teste_recorte_usb.stl` | Plaquinha de teste do furo do extensor USB-C | 21 × 32 × 2 mm | Deitada |
 | `base_porta_retrato.stl` | Base simples, berço inclinado 15° | 83 × 39 × 110 mm | Deitada sobre o perfil, sem suporte |
 | `base_monitor.stl` | Base tipo monitor, inclinada 10° | 114 × 55 × 110 mm | Deitada sobre o perfil, sem suporte |
 
@@ -59,15 +59,15 @@ A alimentação entra por um extensor USB-C de painel (fêmea com flange e trava
 na tampa traseira. A parede lateral da moldura fica fechada; por dentro há só um rebaixo de 4 mm para o plugue macho
 e a curva dos fios.
 
-- Furo na tampa: **5,4 × 15,0 mm**, com o lado maior na vertical, a 13 mm da borda esquerda do painel e 8 mm abaixo
+- Furo na tampa: **5,4 × 16,0 mm**, com o lado maior na vertical, a 13 mm da borda esquerda do painel e 8 mm abaixo
   do centro (olhando a tela de frente). Fica fora da área das duas bases.
 - Atrás da tampa há 17 mm livres até a chapa do painel, sem placa por baixo.
 
-O lado fino do conector mede 5 mm (furo de 5,4 mm). No lado largo, um primeiro furo de 13,3 mm não deixou o
-conector entrar; a fenda precisa de 14,8 mm, então o furo tem 15,0 mm, com 0,2 mm de folga de impressão. Antes de
-imprimir a tampa, vale testar o encaixe em `stl/teste_recorte_usb.stl` (uma plaquinha de 21 × 31 × 2 mm com o mesmo
-furo). Se precisar, ajuste `EXT_RECORTE_L`, `EXT_RECORTE_A` e `EXT_PAINEL` em `gerar_caixa.py`. A espessura de painel
-que as travas abraçam não foi medida; a tampa tem 2 mm.
+O lado fino do conector mede 5 mm (furo de 5,4 mm). O lado largo foi ajustado por teste de encaixe: com 13,3 mm o
+conector não entrou, com 15,0 mm ainda ficou justo demais, e o furo atual tem 16,0 mm. Antes de imprimir a tampa, vale
+testar em `stl/teste_recorte_usb.stl` (uma plaquinha de 21 × 32 × 2 mm com o mesmo furo) se o conector entra e se o
+flange e as travas ainda prendem. Se precisar, ajuste `EXT_RECORTE_L`, `EXT_RECORTE_A` e `EXT_PAINEL` em
+`gerar_caixa.py`. A espessura de painel que as travas abraçam não foi medida; a tampa tem 2 mm.
 
 ## Medidas usadas
 
